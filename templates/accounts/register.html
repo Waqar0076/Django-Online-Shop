@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Account — ShopVista{% endblock %}
+{% block meta_description %}Create your ShopVista account and start shopping premium products today.{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container">
+    <div class="auth-card fade-in-up">
+
+      <!-- Logo -->
+      <div class="auth-logo">
+        <div class="auth-logo-icon">
+          <i class="bi bi-person-plus-fill"></i>
+        </div>
+        <h1 class="auth-title">Create Account</h1>
+        <p class="auth-subtitle">Join thousands of happy shoppers on ShopVista</p>
+      </div>
+
+      <!-- Registration Form -->
+      <form method="POST" action="{% url 'accounts:register' %}" novalidate id="register-form">
+        {% csrf_token %}
+
+        <!-- Name row -->
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label for="{{ form.first_name.id_for_label }}" class="form-label">First Name</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}
+              <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
+            {% endif %}
+          </div>
+          <div class="col-6">
+            <label for="{{ form.last_name.id_for_label }}" class="form-label">Last Name</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}
+              <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Username -->
+        <div class="mb-3">
+          <label for="{{ form.username.id_for_label }}" class="form-label">
+            <i class="bi bi-at me-1"></i>Username <span class="text-danger">*</span>
+          </label>
+          {{ form.username }}
+          {% if form.username.errors %}
+            <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Email -->
+        <div class="mb-3">
+          <label for="{{ form.email.id_for_label }}" class="form-label">
+            <i class="bi bi-envelope me-1"></i>Email Address <span class="text-danger">*</span>
+          </label>
+          {{ form.email }}
+          {% if form.email.errors %}
+            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Password -->
+        <div class="mb-3">
+          <label for="{{ form.password.id_for_label }}" class="form-label">
+            <i class="bi bi-lock me-1"></i>Password <span class="text-danger">*</span>
+          </label>
+          {{ form.password }}
+          <div class="form-text">Minimum 8 characters.</div>
+          {% if form.password.errors %}
+            <div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Confirm Password -->
+        <div class="mb-4">
+          <label for="{{ form.confirm_password.id_for_label }}" class="form-label">
+            <i class="bi bi-lock-fill me-1"></i>Confirm Password <span class="text-danger">*</span>
+          </label>
+          {{ form.confirm_password }}
+          {% if form.confirm_password.errors %}
+            <div class="text-danger small mt-1">{{ form.confirm_password.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Non-field errors -->
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 mb-3">
+            {% for error in form.non_field_errors %}
+              <div><i class="bi bi-exclamation-triangle me-1"></i>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary-gradient" id="register-submit-btn">
+          <i class="bi bi-person-check me-2"></i>Create My Account
+        </button>
+      </form>
+
+      <div class="auth-divider mt-4">Already have an account?</div>
+
+      <div class="text-center">
+        <a href="{% url 'accounts:login' %}" class="btn btn-outline-secondary w-100 rounded-pill">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Sign In Instead
+        </a>
+      </div>
+
+    </div>
+  </div>
+</section>
+{% endblock %}

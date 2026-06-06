@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Search Results for "{{ query }}" — ShopVista{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <!-- Header -->
+  <div class="row mb-5">
+    <div class="col">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{% url 'products:home' %}" class="text-decoration-none">Home</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}" class="text-decoration-none">Products</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Search</li>
+        </ol>
+      </nav>
+      <h1 class="h2 font-heading fw-bold">Search Results</h1>
+      <p class="text-muted mb-0">
+        Found <strong class="text-primary">{{ result_count }}</strong> matching item{{ result_count|pluralize }} for "<span class="text-dark fw-bold">{{ query }}</span>"
+      </p>
+    </div>
+  </div>
+
+  {% if products %}
+  <!-- Products Grid -->
+  <div class="row g-4 row-cols-1 row-cols-md-3 row-cols-lg-4">
+    {% for product in products %}
+    <div class="col">
+      <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden product-card transition-all">
+        <!-- Badge -->
+        <div class="position-absolute top-0 start-0 m-3" style="z-index: 10;">
+          {% if product.stock == 0 %}
+          <span class="badge bg-danger rounded-pill px-3 py-2 text-uppercase fs-8 fw-semibold shadow-sm">Out of Stock</span>
+          {% else %}
+          <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 text-uppercase fs-8 fw-semibold shadow-sm">
+            {{ product.category.name|default:"General" }}
+          </span>
+          {% endif %}
+        </div>
+
+        <!-- Image Container -->
+        <div class="product-image-container position-relative bg-light-subtle d-flex align-items-center justify-content-center overflow-hidden" style="height: 250px;">
+          {% if product.image %}
+          <img src="{{ product.image.url }}" alt="{{ product.name }}" class="product-img w-100 h-100 object-fit-cover">
+          {% else %}
+          <div class="text-muted d-flex flex-column align-items-center justify-content-center">
+            <i class="bi bi-image fs-1 mb-2"></i>
+            <span class="fs-8 text-uppercase fw-semibold tracking-wider">No Image</span>
+          </div>
+          {% endif %}
+          
+          <!-- Detail Link Overlay -->
+          <a href="{% url 'products:product_detail' product.slug %}" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-dark bg-opacity-40 opacity-0 hover-opacity transition-all text-white text-decoration-none">
+            <span class="btn btn-light rounded-pill px-4 py-2 fw-bold fs-7 shadow-lg">View Details</span>
+          </a>
+        </div>
+
+        <!-- Card Body -->
+        <div class="card-body p-4 d-flex flex-column justify-content-between">
+          <div>
+            <!-- Ratings -->
+            <div class="d-flex align-items-center mb-2 text-warning fs-8">
+              {% with avg=product.average_rating|floatformat:0 %}
+              {% for i in "12345" %}
+                {% if forloop.counter <= avg|add:0 %}
+                <i class="bi bi-star-fill me-1"></i>
+                {% else %}
+                <i class="bi bi-star me-1"></i>
+                {% endif %}
+              {% endfor %}
+              {% endwith %}
+              <span class="text-muted fs-8 ms-1">({{ product.review_count }})</span>
+            </div>
+            
+            <!-- Title -->
+            <h5 class="card-title fw-bold fs-6 mb-2">
+              <a href="{% url 'products:product_detail' product.slug %}" class="text-dark text-decoration-none hover-primary">
+                {{ product.name }}
+              </a>
+            </h5>
+            
+            <!-- Description -->
+            <p class="card-text text-muted fs-7 text-truncate-2 mb-3">
+              {{ product.description }}
+            </p>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top border-light">
+            <span class="fw-extrabold text-primary fs-5">${{ product.price }}</span>
+            
+            {% if product.stock > 0 %}
+            <!-- Add to Cart Form -->
+            <form action="{% url 'cart:add_to_cart' product.id %}" method="post" class="m-0">
+              {% csrf_token %}
+              <input type="hidden" name="quantity" value="1">
+              <button type="submit" class="btn btn-outline-primary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;" title="Add to Cart">
+                <i class="bi bi-cart-plus fs-5"></i>
+              </button>
+            </form>
+            {% else %}
+            <button class="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;" disabled title="Out of Stock">
+              <i class="bi bi-cart-x fs-5"></i>
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <!-- Empty Search results state -->
+  <div class="row justify-content-center py-5">
+    <div class="col-md-6 text-center">
+      <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-4" style="width: 120px; height: 120px;">
+        <i class="bi bi-search text-muted" style="font-size: 3rem;"></i>
+      </div>
+      <h3 class="fw-bold mb-3">No Results Found</h3>
+      <p class="text-muted mb-4 px-lg-5">
+        We couldn't find any products matching your search for "<strong class="text-dark">{{ query }}</strong>". Check spelling or search a different category.
+      </p>
+      <a href="{% url 'products:product_list' %}" class="btn btn-primary rounded-pill px-5 py-3 fw-bold shadow-sm">
+        View All Products
+      </a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
