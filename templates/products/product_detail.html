@@ -1,0 +1,328 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} — ShopVista{% endblock %}
+{% block meta_description %}{{ product.description|truncatechars:160 }}{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+  <div class="container position-relative">
+    <nav aria-label="breadcrumb" class="page-breadcrumb">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'products:home' %}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}">Shop</a></li>
+        {% if product.category %}
+        <li class="breadcrumb-item">
+          <a href="{% url 'products:product_by_category' product.category.slug %}">{{ product.category.name }}</a>
+        </li>
+        {% endif %}
+        <li class="breadcrumb-item active">{{ product.name|truncatechars:40 }}</li>
+      </ol>
+    </nav>
+  </div>
+</div>
+
+<section class="product-detail-section">
+  <div class="container">
+    <div class="row g-5 align-items-start">
+
+      <!-- ═══ Product Image ═══ -->
+      <div class="col-lg-5">
+        <div class="product-detail-img-wrap">
+          {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" />
+          {% else %}
+            <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c4b5fd;font-size:5rem;min-height:350px;">
+              <i class="bi bi-image"></i>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Thumbnails placeholder -->
+        <div class="d-flex gap-2 mt-3">
+          <div style="width:70px;height:70px;border-radius:10px;background:#f1ecff;border:2px solid #6c3fc5;display:flex;align-items:center;justify-content:center;color:#c4b5fd;font-size:1.4rem;">
+            <i class="bi bi-image"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Product Info ═══ -->
+      <div class="col-lg-7">
+
+        <!-- Category badge -->
+        {% if product.category %}
+        <a href="{% url 'products:product_by_category' product.category.slug %}"
+           class="text-decoration-none">
+          <span class="section-badge mb-3 d-inline-flex">
+            <i class="bi bi-tag me-1"></i>{{ product.category.name }}
+          </span>
+        </a>
+        {% endif %}
+
+        <h1 class="product-detail-title">{{ product.name }}</h1>
+
+        <!-- Ratings summary -->
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="product-rating">
+            {% with avg=product.average_rating|floatformat:0 %}
+            {% for i in "12345" %}
+              {% if forloop.counter <= avg|add:"0" %}
+                <i class="bi bi-star-fill star-filled" style="font-size:1rem;"></i>
+              {% else %}
+                <i class="bi bi-star star-empty" style="font-size:1rem;"></i>
+              {% endif %}
+            {% endfor %}
+            {% endwith %}
+          </div>
+          <span class="text-muted small">
+            {{ product.average_rating|floatformat:1 }} / 5 ({{ product.review_count }} review{{ product.review_count|pluralize }})
+          </span>
+        </div>
+
+        <!-- Price -->
+        <div class="product-detail-price mb-3">${{ product.price }}</div>
+
+        <!-- Stock indicator -->
+        {% if product.is_available %}
+          <span class="stock-indicator stock-in mb-3">
+            <i class="bi bi-check-circle-fill"></i>
+            In Stock — {{ product.stock }} available
+          </span>
+        {% else %}
+          <span class="stock-indicator stock-out mb-3">
+            <i class="bi bi-x-circle-fill"></i>
+            Out of Stock
+          </span>
+        {% endif %}
+
+        <!-- Description -->
+        <p class="text-secondary mt-3 mb-4" style="line-height:1.8;">{{ product.description|default:"No description available." }}</p>
+
+        <!-- Add to Cart -->
+        {% if product.is_available %}
+        <form method="POST" action="{% url 'cart:add_to_cart' product.id %}" class="d-flex gap-3 align-items-center mb-4" id="add-to-cart-form">
+          {% csrf_token %}
+          <div class="qty-control">
+            <button type="button" class="qty-btn" onclick="changeQty(-1)" id="qty-minus-btn"><i class="bi bi-dash"></i></button>
+            <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}"
+                   class="qty-display" id="product-qty-input" />
+            <button type="button" class="qty-btn" onclick="changeQty(1)" id="qty-plus-btn"><i class="bi bi-plus"></i></button>
+          </div>
+          <button type="submit" class="btn btn-primary-gradient px-4 py-2 rounded-pill" id="add-to-cart-btn">
+            <i class="bi bi-cart-plus me-2"></i>Add to Cart
+          </button>
+        </form>
+        {% else %}
+        <div class="alert alert-warning d-inline-flex align-items-center gap-2 rounded-pill px-4" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          This product is currently out of stock.
+        </div>
+        {% endif %}
+
+        <!-- Meta info -->
+        <div class="row g-2 mt-2">
+          <div class="col-6">
+            <div style="background:#f8f7ff;border-radius:10px;padding:0.75rem 1rem;font-size:0.82rem;">
+              <span class="text-muted">Added:</span>
+              <strong class="ms-1">{{ product.created_at|date:"M d, Y" }}</strong>
+            </div>
+          </div>
+          <div class="col-6">
+            <div style="background:#f8f7ff;border-radius:10px;padding:0.75rem 1rem;font-size:0.82rem;">
+              <span class="text-muted">Updated:</span>
+              <strong class="ms-1">{{ product.updated_at|date:"M d, Y" }}</strong>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /.col -->
+    </div><!-- /.row -->
+
+    <!-- ═══════ REVIEWS SECTION ═══════ -->
+    <div class="row mt-5 g-4">
+
+      <!-- Review list -->
+      <div class="col-lg-7">
+        <h2 class="h4 fw-800 mb-4">
+          <i class="bi bi-chat-square-text me-2 text-primary-custom"></i>
+          Customer Reviews
+          <span class="badge bg-light text-secondary ms-2" style="font-size:0.75rem;">{{ product.review_count }}</span>
+        </h2>
+
+        {% if reviews %}
+          {% for review in reviews %}
+          <div class="review-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <div class="review-stars">
+                  {% for i in "12345" %}
+                    {% if forloop.counter <= review.rating %}
+                      <i class="bi bi-star-fill star-filled"></i>
+                    {% else %}
+                      <i class="bi bi-star star-empty"></i>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+                <span class="review-author">{{ review.user.get_full_name|default:review.user.username }}</span>
+                <span class="review-date ms-2">· {{ review.created_at|date:"M d, Y" }}</span>
+              </div>
+              <!-- Edit / Delete for review owner -->
+              {% if user == review.user %}
+              <div class="d-flex gap-1">
+                <button class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0"
+                        onclick="document.getElementById('review-form-section').scrollIntoView({behavior:'smooth'})"
+                        id="edit-review-btn">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <form method="POST" action="{% url 'products:delete_review' product.slug %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0"
+                          onclick="return confirm('Delete your review?')" id="delete-review-btn">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+              {% endif %}
+            </div>
+            <div class="review-text">{{ review.comment|default:"No comment left." }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="review-card text-center py-4">
+            <i class="bi bi-chat-square text-muted" style="font-size:2.5rem;"></i>
+            <p class="text-muted mt-2 mb-0">No reviews yet. Be the first to review!</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Write a Review -->
+      <div class="col-lg-5" id="review-form-section">
+        <div class="form-card">
+          <div class="form-card-title">
+            <i class="bi bi-star"></i>
+            {% if user_review %}Edit Your Review{% else %}Write a Review{% endif %}
+          </div>
+
+          {% if user.is_authenticated %}
+          <form method="POST" action="{% url 'products:add_review' product.slug %}" id="review-submit-form">
+            {% csrf_token %}
+
+            <!-- Star Rating -->
+            <div class="mb-3">
+              <label class="form-label">Your Rating <span class="text-danger">*</span></label>
+              <div class="d-flex gap-2 mb-1">
+                {% for i in "12345" %}
+                <label class="rating-input-star" data-value="{{ forloop.counter }}"
+                       style="cursor:pointer;font-size:1.6rem;color:{% if user_review and forloop.counter <= user_review.rating %}#f59e0b{% else %}#d1d5db{% endif %};">
+                  <input type="radio" name="rating" value="{{ forloop.counter }}"
+                         {% if user_review and forloop.counter == user_review.rating %}checked{% endif %}
+                         style="display:none;" />
+                  <i class="bi bi-star-fill"></i>
+                </label>
+                {% endfor %}
+              </div>
+              {% if review_form.rating.errors %}
+                <div class="text-danger small">{{ review_form.rating.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Comment -->
+            <div class="mb-3">
+              {{ review_form.comment.label_tag }}
+              {{ review_form.comment }}
+              {% if review_form.comment.errors %}
+                <div class="text-danger small mt-1">{{ review_form.comment.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary-gradient" id="submit-review-btn">
+              <i class="bi bi-send me-2"></i>
+              {% if user_review %}Update Review{% else %}Submit Review{% endif %}
+            </button>
+          </form>
+          {% else %}
+          <div class="text-center py-3">
+            <i class="bi bi-lock text-muted" style="font-size:2rem;"></i>
+            <p class="text-muted mt-2 mb-3">Please sign in to leave a review.</p>
+            <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary-gradient" id="review-login-btn">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Review
+            </a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div><!-- /.reviews row -->
+
+    <!-- ═══════ RELATED PRODUCTS ═══════ -->
+    {% if related_products %}
+    <div class="mt-5">
+      <h2 class="h4 fw-800 mb-4">
+        <i class="bi bi-grid me-2 text-primary-custom"></i>Related Products
+      </h2>
+      <div class="row g-4">
+        {% for rp in related_products %}
+        <div class="col-sm-6 col-md-4 col-lg-3">
+          <div class="product-card">
+            <div class="product-card-img-wrapper">
+              {% if rp.image %}
+                <img src="{{ rp.image.url }}" alt="{{ rp.name }}" loading="lazy" />
+              {% else %}
+                <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c4b5fd;font-size:3rem;">
+                  <i class="bi bi-image"></i>
+                </div>
+              {% endif %}
+              {% if not rp.is_available %}
+                <span class="product-badge badge-out-of-stock">Out of Stock</span>
+              {% endif %}
+            </div>
+            <div class="product-card-body">
+              <div class="product-card-title">
+                <a href="{% url 'products:product_detail' rp.slug %}">{{ rp.name }}</a>
+              </div>
+              <div class="product-card-footer">
+                <div class="product-price">${{ rp.price }}</div>
+                {% if rp.is_available %}
+                <form method="POST" action="{% url 'cart:add_to_cart' rp.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="quantity" value="1" />
+                  <button type="submit" class="btn-add-cart"><i class="bi bi-cart-plus"></i> Add</button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div><!-- /.container -->
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function changeQty(delta) {
+    const input = document.getElementById('product-qty-input');
+    const max   = parseInt(input.max) || 9999;
+    let   val   = parseInt(input.value) + delta;
+    if (val < 1)   val = 1;
+    if (val > max) val = max;
+    input.value = val;
+  }
+
+  // Interactive star rating
+  document.querySelectorAll('.rating-input-star').forEach(function(label) {
+    label.addEventListener('click', function() {
+      const val = parseInt(this.dataset.value);
+      document.querySelectorAll('.rating-input-star').forEach(function(l, idx) {
+        l.style.color = (idx + 1) <= val ? '#f59e0b' : '#d1d5db';
+      });
+      this.querySelector('input').checked = true;
+    });
+  });
+</script>
+{% endblock %}
