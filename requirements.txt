@@ -1,3 +1,6 @@
 Django>=5.0
 Pillow>=10.0
+<<<<<<< HEAD
 python-dotenv>=1.0
+=======
+>>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173

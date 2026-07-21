@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 import logging
+=======
+>>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views import View
 from django.contrib.auth.decorators import login_required
@@ -8,12 +11,18 @@ from django.contrib import messages
 from django.core.mail import send_mail
 from django.conf import settings
 from cart.models import Cart
+<<<<<<< HEAD
 from products.models import Product
 from .models import Order, OrderItem
 from .forms import OrderCreateForm
 
 logger = logging.getLogger(__name__)
 
+=======
+from .models import Order, OrderItem
+from .forms import OrderCreateForm
+
+>>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
 @method_decorator(login_required, name='dispatch')
 class CheckoutView(View):
     """
@@ -57,12 +66,18 @@ class CheckoutView(View):
                     order.total_amount = cart.final_total
                     order.save()
                     
+<<<<<<< HEAD
                     # Loop items to check stock and write OrderItems.
                     # select_for_update() locks each product row for the duration of the
                     # transaction, preventing two concurrent checkouts from overselling the
                     # same stock (no-op on SQLite, but takes effect on Postgres/MySQL).
                     for item in cart.items.select_related('product').all():
                         product = Product.objects.select_for_update().get(pk=item.product_id)
+=======
+                    # Loop items to check stock and write OrderItems
+                    for item in cart.items.all():
+                        product = item.product
+>>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
                         if product.stock < item.quantity:
                             # Triggers database rollback automatically
                             raise ValueError(f"Insufficient stock for {product.name}. Only {product.stock} items left.")
@@ -90,8 +105,12 @@ class CheckoutView(View):
                 
             except ValueError as e:
                 messages.error(request, str(e))
+<<<<<<< HEAD
             except Exception:
                 logger.exception("Unexpected error while placing order for user_id=%s", request.user.id)
+=======
+            except Exception as e:
+>>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
                 messages.error(request, "An unexpected error occurred while placing your order. Please try again.")
                 
         context = {
@@ -129,12 +148,19 @@ class CheckoutView(View):
                 message,
                 settings.DEFAULT_FROM_EMAIL,
                 [order.email],
+<<<<<<< HEAD
                 fail_silently=False,
             )
         except Exception:
             # Email delivery is best-effort — a failure here must never roll back
             # or block a successfully placed order, but it should still be visible.
             logger.warning("Failed to send confirmation email for order %s", order.order_id, exc_info=True)
+=======
+                fail_silently=True
+            )
+        except Exception:
+            pass # suppress mail exceptions in local environment
+>>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
 
 
 @method_decorator(login_required, name='dispatch')

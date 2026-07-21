@@ -52,7 +52,11 @@ class ProductAdmin(admin.ModelAdmin):
     def availability_badge(self, obj):
         if obj.is_available:
             return format_html('<span style="color:#059669;font-weight:700;">✓ In Stock ({})</span>', obj.stock)
+<<<<<<< HEAD
         return format_html('<span style="color:#dc2626;font-weight:700;">{}</span>', '✗ Out of Stock')
+=======
+        return format_html('<span style="color:#dc2626;font-weight:700;">✗ Out of Stock</span>')
+>>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
     availability_badge.short_description = 'Availability'
 
     def image_preview(self, obj):

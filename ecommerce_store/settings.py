@@ -5,14 +5,18 @@ Production-quality configuration for Django 5+ E-Commerce Store.
 
 from pathlib import Path
 import os
+<<<<<<< HEAD
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
+=======
+>>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
 
 # ─────────────────────────────────────────────
 # BASE PATHS
 # ─────────────────────────────────────────────
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+<<<<<<< HEAD
 load_dotenv(BASE_DIR / '.env')
 
 
@@ -53,6 +57,15 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = 'DENY'
+=======
+# SECURITY WARNING: keep the secret key secret in production!
+SECRET_KEY = 'django-insecure-ecommerce-store-secret-key-change-in-production-2024'
+
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = True
+
+ALLOWED_HOSTS = ['*']
+>>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
 
 
 # ─────────────────────────────────────────────
@@ -195,6 +208,7 @@ MESSAGE_TAGS = {
 # DEFAULT PRIMARY KEY
 # ─────────────────────────────────────────────
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+<<<<<<< HEAD
 
 
 # ─────────────────────────────────────────────
@@ -227,3 +241,5 @@ LOGGING = {
         },
     },
 }
+=======
+>>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
