@@ -5,18 +5,14 @@ Production-quality configuration for Django 5+ E-Commerce Store.
 
 from pathlib import Path
 import os
-<<<<<<< HEAD
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
-=======
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
 
 # ─────────────────────────────────────────────
 # BASE PATHS
 # ─────────────────────────────────────────────
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-<<<<<<< HEAD
 load_dotenv(BASE_DIR / '.env')
 
 
@@ -48,6 +44,12 @@ if not DEBUG:
     if not ALLOWED_HOSTS:
         raise ImproperlyConfigured('DJANGO_ALLOWED_HOSTS must be set when DEBUG=False.')
 
+    # Render/Railway/most PaaS hosts terminate TLS at their edge and forward
+    # plain HTTP internally, marking the original scheme in this header.
+    # Without it, request.is_secure() is always False and SECURE_SSL_REDIRECT
+    # below causes an infinite redirect loop.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
     # Hardened defaults for any real deployment. Requires HTTPS to be terminated
     # in front of this app (e.g. by a reverse proxy) before enabling.
     SECURE_SSL_REDIRECT = env_bool('DJANGO_SECURE_SSL_REDIRECT', True)
@@ -57,15 +59,6 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = 'DENY'
-=======
-# SECURITY WARNING: keep the secret key secret in production!
-SECRET_KEY = 'django-insecure-ecommerce-store-secret-key-change-in-production-2024'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = ['*']
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
 
 
 # ─────────────────────────────────────────────
@@ -92,6 +85,7 @@ INSTALLED_APPS = [
 # ─────────────────────────────────────────────
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -166,6 +160,16 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'  # for collectstatic in production
 
+# Served directly by WhiteNoise in production (no separate static host needed).
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
+
 
 # ─────────────────────────────────────────────
 # MEDIA FILES  (User Uploads)
@@ -208,7 +212,6 @@ MESSAGE_TAGS = {
 # DEFAULT PRIMARY KEY
 # ─────────────────────────────────────────────
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-<<<<<<< HEAD
 
 
 # ─────────────────────────────────────────────
@@ -241,5 +244,3 @@ LOGGING = {
         },
     },
 }
-=======
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173

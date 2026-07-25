@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 from decimal import Decimal
 
 from django.contrib.auth.models import User
@@ -169,8 +168,3 @@ class RemoveAndClearCartViewTests(TestCase):
         CartItem.objects.create(cart=self.cart, product=second_product, quantity=1)
         self.client.post(reverse('cart:clear_cart'))
         self.assertEqual(self.cart.items.count(), 0)
-=======
-from django.test import TestCase
-
-# Create your tests here.
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173

@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 from decimal import Decimal
 
 from django.contrib.auth.models import User
@@ -114,8 +113,3 @@ class ProfileViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['total_orders'], 2)
         self.assertEqual(response.context['total_spent'], Decimal('80.00'))
-=======
-from django.test import TestCase
-
-# Create your tests here.
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173

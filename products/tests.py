@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 from decimal import Decimal
 
 from django.contrib.auth.models import User
@@ -177,8 +176,3 @@ class ReviewViewTests(TestCase):
         self.assertFalse(
             Review.objects.filter(user=self.user, product=self.product).exists()
         )
-=======
-from django.test import TestCase
-
-# Create your tests here.
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173

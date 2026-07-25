@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 from decimal import Decimal
 
 from django.contrib.auth.models import User
@@ -140,8 +139,3 @@ class OrderHistoryAndDetailViewTests(TestCase):
         self.client.login(username='other', password='pass12345')
         response = self.client.get(reverse('orders:order_detail', args=[self.order.order_id]))
         self.assertEqual(response.status_code, 404)
-=======
-from django.test import TestCase
-
-# Create your tests here.
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173

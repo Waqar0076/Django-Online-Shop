@@ -1,7 +1,4 @@
-<<<<<<< HEAD
 import logging
-=======
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views import View
 from django.contrib.auth.decorators import login_required
@@ -11,23 +8,17 @@ from django.contrib import messages
 from django.core.mail import send_mail
 from django.conf import settings
 from cart.models import Cart
-<<<<<<< HEAD
 from products.models import Product
 from .models import Order, OrderItem
-from .forms import OrderCreateForm
+from .forms import OrderCreateForm, PaymentForm
 
 logger = logging.getLogger(__name__)
 
-=======
-from .models import Order, OrderItem
-from .forms import OrderCreateForm
-
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
 @method_decorator(login_required, name='dispatch')
 class CheckoutView(View):
     """
-    Handles checkout display and placement of order inside an atomic transaction.
-    Reduces inventory stock, records frozen prices, clears the cart, and sends an email.
+    Collects shipping information and hands off to the payment step.
+    The order itself is only created once payment is confirmed (see PaymentView).
     """
     template_name = 'orders/checkout.html'
 
@@ -36,7 +27,7 @@ class CheckoutView(View):
         if not cart.items.exists():
             messages.warning(request, "Your cart is empty. Add products before checking out.")
             return redirect('cart:cart_detail')
-            
+
         form = OrderCreateForm(initial={
             'email': request.user.email,
             'first_name': request.user.first_name,
@@ -53,39 +44,79 @@ class CheckoutView(View):
         if not cart.items.exists():
             messages.warning(request, "Your cart is empty. Add products before checking out.")
             return redirect('cart:cart_detail')
-            
+
         form = OrderCreateForm(request.POST)
+        if form.is_valid():
+            # Shipping details are validated here but the order isn't created
+            # until payment is confirmed, so stock is only touched once.
+            request.session['checkout_shipping_data'] = form.cleaned_data
+            return redirect('orders:payment')
+
+        context = {
+            'cart': cart,
+            'form': form
+        }
+        return render(request, self.template_name, context)
+
+
+@method_decorator(login_required, name='dispatch')
+class PaymentView(View):
+    """
+    Collects mock payment details and, once "charged", places the order
+    inside an atomic transaction: reduces inventory stock, records frozen
+    prices, clears the cart, and sends a confirmation email.
+
+    This is a demo payment step only — no gateway is called and no card
+    data is ever persisted.
+    """
+    template_name = 'orders/payment.html'
+
+    def get(self, request):
+        cart, created = Cart.objects.get_or_create(user=request.user)
+        if not cart.items.exists() or not request.session.get('checkout_shipping_data'):
+            messages.warning(request, "Please complete your shipping details first.")
+            return redirect('orders:checkout')
+
+        context = {
+            'cart': cart,
+            'form': PaymentForm()
+        }
+        return render(request, self.template_name, context)
+
+    def post(self, request):
+        cart, created = Cart.objects.get_or_create(user=request.user)
+        shipping_data = request.session.get('checkout_shipping_data')
+        if not cart.items.exists() or not shipping_data:
+            messages.warning(request, "Please complete your shipping details first.")
+            return redirect('orders:checkout')
+
+        form = PaymentForm(request.POST)
         if form.is_valid():
             try:
                 # Wrap inside database transaction block
                 with transaction.atomic():
-                    # Create the order outline
-                    order = form.save(commit=False)
-                    order.user = request.user
-                    order.shipping_cost = cart.shipping_price
-                    order.total_amount = cart.final_total
-                    order.save()
-                    
-<<<<<<< HEAD
+                    # Create the order using the shipping details captured earlier
+                    order = Order.objects.create(
+                        user=request.user,
+                        shipping_cost=cart.shipping_price,
+                        total_amount=cart.final_total,
+                        **shipping_data
+                    )
+
                     # Loop items to check stock and write OrderItems.
                     # select_for_update() locks each product row for the duration of the
                     # transaction, preventing two concurrent checkouts from overselling the
                     # same stock (no-op on SQLite, but takes effect on Postgres/MySQL).
                     for item in cart.items.select_related('product').all():
                         product = Product.objects.select_for_update().get(pk=item.product_id)
-=======
-                    # Loop items to check stock and write OrderItems
-                    for item in cart.items.all():
-                        product = item.product
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
                         if product.stock < item.quantity:
                             # Triggers database rollback automatically
                             raise ValueError(f"Insufficient stock for {product.name}. Only {product.stock} items left.")
-                        
+
                         # Subtract stock
                         product.stock -= item.quantity
                         product.save()
-                        
+
                         # Log the item details at checkout price
                         OrderItem.objects.create(
                             order=order,
@@ -93,26 +124,25 @@ class CheckoutView(View):
                             price=product.price,
                             quantity=item.quantity
                         )
-                    
+
                     # Empty the active shopping cart
                     cart.items.all().delete()
-                    
-                # Transaction succeeded. Dispatch confirmation email (failsafe)
+
+                # Transaction succeeded. Shipping data no longer needed.
+                del request.session['checkout_shipping_data']
+
+                # Dispatch confirmation email (failsafe)
                 self.send_order_email(order)
-                
-                messages.success(request, "Thank you! Your order has been placed successfully.")
+
+                messages.success(request, "Payment successful! Your order has been placed.")
                 return redirect('orders:order_success', order_id=order.order_id)
-                
+
             except ValueError as e:
                 messages.error(request, str(e))
-<<<<<<< HEAD
             except Exception:
                 logger.exception("Unexpected error while placing order for user_id=%s", request.user.id)
-=======
-            except Exception as e:
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
                 messages.error(request, "An unexpected error occurred while placing your order. Please try again.")
-                
+
         context = {
             'cart': cart,
             'form': form
@@ -148,19 +178,12 @@ class CheckoutView(View):
                 message,
                 settings.DEFAULT_FROM_EMAIL,
                 [order.email],
-<<<<<<< HEAD
                 fail_silently=False,
             )
         except Exception:
             # Email delivery is best-effort — a failure here must never roll back
             # or block a successfully placed order, but it should still be visible.
             logger.warning("Failed to send confirmation email for order %s", order.order_id, exc_info=True)
-=======
-                fail_silently=True
-            )
-        except Exception:
-            pass # suppress mail exceptions in local environment
->>>>>>> 021ec105b8c9f93eefcccfac1742372db2cb8173
 
 
 @method_decorator(login_required, name='dispatch')
