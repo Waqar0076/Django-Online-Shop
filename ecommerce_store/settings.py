@@ -36,6 +36,13 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Hugging Face Spaces injects this at runtime with the Space's actual
+# hostname — added automatically so it doesn't have to be hand-copied
+# into DJANGO_ALLOWED_HOSTS after every Space rename.
+_space_host = os.environ.get('SPACE_HOST')
+if _space_host and _space_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_space_host)
+
 if not DEBUG:
     if SECRET_KEY.startswith('django-insecure'):
         raise ImproperlyConfigured(

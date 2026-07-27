@@ -1,3 +1,13 @@
+---
+title: ShopVista
+emoji: 🛍️
+colorFrom: green
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # ShopVista — Premium Django E-Commerce Basic Store
 
 A complete, production-quality E-Commerce store built with Django 5+ utilizing standard MVT (Model-View-Template) architecture, SQLite database, and customized Bootstrap 5 styles. 
