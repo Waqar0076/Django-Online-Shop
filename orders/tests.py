@@ -24,6 +24,13 @@ CHECKOUT_FORM_DATA = {
     'country': 'USA',
 }
 
+PAYMENT_FORM_DATA = {
+    'card_name': 'Jane Doe',
+    'card_number': '4242 4242 4242 4242',
+    'expiry': '12/29',
+    'cvv': '123',
+}
+
 
 class OrderModelTests(TestCase):
     def setUp(self):
@@ -66,11 +73,22 @@ class CheckoutViewTests(TestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
 
-    def test_successful_checkout_creates_order_and_decrements_stock(self):
-        product = make_product(price='30.00', stock=5)
-        CartItem.objects.create(cart=self.cart, product=product, quantity=2)
+    def test_checkout_post_stores_shipping_and_redirects_to_payment(self):
+        product = make_product()
+        CartItem.objects.create(cart=self.cart, product=product, quantity=1)
 
         response = self.client.post(self.url, CHECKOUT_FORM_DATA)
+
+        self.assertRedirects(response, reverse('orders:payment'))
+        self.assertFalse(Order.objects.filter(user=self.user).exists())  # not created yet
+        self.assertEqual(self.client.session['checkout_shipping_data']['email'], 'jane.doe@example.com')
+
+    def test_successful_payment_creates_order_and_decrements_stock(self):
+        product = make_product(price='30.00', stock=5)
+        CartItem.objects.create(cart=self.cart, product=product, quantity=2)
+        self.client.post(self.url, CHECKOUT_FORM_DATA)  # shipping step
+
+        response = self.client.post(reverse('orders:payment'), PAYMENT_FORM_DATA)
 
         order = Order.objects.get(user=self.user)
         self.assertRedirects(response, reverse('orders:order_success', args=[order.order_id]))
@@ -82,20 +100,24 @@ class CheckoutViewTests(TestCase):
         # 2 x $30 = $60 subtotal, under the $100 free-shipping threshold -> +$10 flat shipping.
         self.assertEqual(order.total_amount, Decimal('70.00'))
 
-        # Cart should be emptied after a successful checkout.
+        # Cart should be emptied after a successful payment.
         self.assertEqual(self.cart.items.count(), 0)
+
+        # Shipping data should no longer be sitting in the session.
+        self.assertNotIn('checkout_shipping_data', self.client.session)
 
         # A confirmation email should have been dispatched.
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn(str(order.order_id), mail.outbox[0].subject)
 
-    def test_checkout_fails_and_rolls_back_when_stock_insufficient(self):
+    def test_payment_fails_and_rolls_back_when_stock_insufficient(self):
         product = make_product(price='30.00', stock=1)
         CartItem.objects.create(cart=self.cart, product=product, quantity=2)
+        self.client.post(self.url, CHECKOUT_FORM_DATA)  # shipping step
 
-        response = self.client.post(self.url, CHECKOUT_FORM_DATA)
+        response = self.client.post(reverse('orders:payment'), PAYMENT_FORM_DATA)
 
-        self.assertEqual(response.status_code, 200)  # re-renders checkout page with error
+        self.assertEqual(response.status_code, 200)  # re-renders payment page with error
         self.assertFalse(Order.objects.filter(user=self.user).exists())
 
         product.refresh_from_db()
@@ -103,6 +125,15 @@ class CheckoutViewTests(TestCase):
 
         # Cart should be untouched since the order was never placed.
         self.assertEqual(self.cart.items.count(), 1)
+
+    def test_payment_requires_shipping_data_in_session(self):
+        product = make_product()
+        CartItem.objects.create(cart=self.cart, product=product, quantity=1)
+
+        # Jumping straight to payment without completing the shipping step first.
+        response = self.client.get(reverse('orders:payment'))
+
+        self.assertRedirects(response, self.url)
 
     def test_checkout_requires_login(self):
         self.client.logout()
