@@ -3,10 +3,13 @@ Accounts app — views.py
 Handles user registration, login, logout, and profile.
 """
 
+from decimal import Decimal
+
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db.models import Sum
 from django.views import View
 from django.utils.decorators import method_decorator
 
@@ -76,7 +79,7 @@ class ProfileView(View):
         # Fetch user's order count and total spend
         orders = Order.objects.filter(user=request.user).order_by('-created_at')
         total_orders = orders.count()
-        total_spent = sum(o.total_amount for o in orders)
+        total_spent = orders.aggregate(total=Sum('total_amount'))['total'] or Decimal('0.00')
         context = {
             'orders': orders[:5],          # last 5 orders on profile
             'total_orders': total_orders,

@@ -3,15 +3,26 @@ Products app — views.py
 Home, product list, product detail, search, category filter, and review views.
 """
 
+from django.core.paginator import Paginator
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.views import View
-from django.db.models import Q
+from django.db.models import Avg, Count, Q
+from django.db.models.functions import Coalesce
 from django.utils.decorators import method_decorator
 
 from .models import Category, Product, Review
 from .forms import ReviewForm
+
+PRODUCTS_PER_PAGE = 12
+
+# Reused by any queryset whose cards need a star rating without triggering
+# a separate average_rating/review_count query per product (N+1).
+RATING_ANNOTATIONS = {
+    'avg_rating': Coalesce(Avg('reviews__rating'), 0.0),
+    'review_total': Count('reviews', distinct=True),
+}
 
 
 class HomeView(View):
@@ -19,15 +30,15 @@ class HomeView(View):
     template_name = 'products/home.html'
 
     def get(self, request):
-        # Latest 8 products for featured grid
-        featured_products = Product.objects.select_related('category').filter(stock__gt=0)[:8]
-        # All products for the full grid (last 12)
-        all_products = Product.objects.select_related('category')[:12]
-        categories   = Category.objects.all()
+        # Latest 8 in-stock products for the featured grid
+        featured_products = Product.objects.select_related('category').filter(
+            stock__gt=0
+        ).annotate(**RATING_ANNOTATIONS)[:8]
+        categories = Category.objects.all()
         context = {
             'featured_products': featured_products,
-            'all_products': all_products,
             'categories': categories,
+            'avg_range': range(1, 6),
         }
         return render(request, self.template_name, context)
 
@@ -40,8 +51,8 @@ class ProductListView(View):
     template_name = 'products/product_list.html'
 
     def get(self, request, category_slug=None):
-        categories   = Category.objects.all()
-        products     = Product.objects.select_related('category')
+        categories = Category.objects.annotate(product_total=Count('products', distinct=True))
+        products = Product.objects.select_related('category').annotate(**RATING_ANNOTATIONS)
         active_category = None
 
         # ── Category filter via URL slug ──
@@ -58,8 +69,17 @@ class ProductListView(View):
                 Q(category__name__icontains=query)
             )
 
+        # Aggregate annotations add an implicit GROUP BY, which makes Django
+        # treat Product.Meta.ordering as unreliable for pagination — order
+        # explicitly so page boundaries stay stable across requests.
+        products = products.order_by('-created_at')
+
+        total_count = products.count()
+        page_obj = Paginator(products, PRODUCTS_PER_PAGE).get_page(request.GET.get('page'))
+
         context = {
-            'products': products,
+            'products': page_obj,
+            'total_count': total_count,
             'categories': categories,
             'active_category': active_category,
             'query': query,
@@ -103,21 +123,24 @@ class SearchView(View):
     template_name = 'products/search_results.html'
 
     def get(self, request):
-        query    = request.GET.get('q', '').strip()
-        products = Product.objects.none()
+        query = request.GET.get('q', '').strip()
         categories = Category.objects.all()
+        result_count = 0
+        page_obj = Paginator(Product.objects.none(), PRODUCTS_PER_PAGE).get_page(1)
 
         if query:
-            products = Product.objects.select_related('category').filter(
+            products = Product.objects.select_related('category').annotate(**RATING_ANNOTATIONS).filter(
                 Q(name__icontains=query) |
                 Q(description__icontains=query) |
                 Q(category__name__icontains=query)
-            )
+            ).order_by('-created_at')
+            result_count = products.count()
+            page_obj = Paginator(products, PRODUCTS_PER_PAGE).get_page(request.GET.get('page'))
 
         context = {
             'query': query,
-            'products': products,
-            'result_count': products.count(),
+            'products': page_obj,
+            'result_count': result_count,
             'categories': categories,
         }
         return render(request, self.template_name, context)

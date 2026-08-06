@@ -213,7 +213,7 @@
 
             <!-- Star Rating -->
             <div class="product-rating">
-              {% with avg=product.average_rating %}
+              {% with avg=product.avg_rating %}
               {% for i in avg_range %}
                 {% if i <= avg %}
                   <i class="bi bi-star-fill star-filled"></i>
@@ -222,7 +222,7 @@
                 {% endif %}
               {% endfor %}
               {% endwith %}
-              <span class="rating-count">({{ product.review_count }})</span>
+              <span class="rating-count">({{ product.review_total }})</span>
             </div>
 
             <div class="product-card-footer">

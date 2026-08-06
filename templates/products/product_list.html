@@ -47,7 +47,7 @@
               <a href="{% url 'products:product_list' %}"
                  class="category-link {% if not active_category %}active{% endif %}">
                 <span><i class="bi bi-grid-3x3-gap me-2"></i>All Products</span>
-                <span class="category-count">{{ products.count }}</span>
+                <span class="category-count">{{ total_count }}</span>
               </a>
             </li>
             {% for cat in categories %}
@@ -55,7 +55,7 @@
               <a href="{% url 'products:product_by_category' cat.slug %}"
                  class="category-link {% if active_category.slug == cat.slug %}active{% endif %}">
                 <span><i class="bi bi-tag me-2"></i>{{ cat.name }}</span>
-                <span class="category-count">{{ cat.products.count }}</span>
+                <span class="category-count">{{ cat.product_total }}</span>
               </a>
             </li>
             {% endfor %}
@@ -69,7 +69,7 @@
         <!-- Result count + search bar -->
         <div class="search-header">
           <div>
-            <strong>{{ products.count }}</strong> product{{ products.count|pluralize }} found
+            <strong>{{ total_count }}</strong> product{{ total_count|pluralize }} found
             {% if query %}<span class="text-muted ms-1">for "<em>{{ query }}</em>"</span>{% endif %}
             {% if active_category %}<span class="text-muted ms-1">in <strong>{{ active_category.name }}</strong></span>{% endif %}
           </div>
@@ -129,7 +129,7 @@
                   <a href="{% url 'products:product_detail' product.slug %}">{{ product.name }}</a>
                 </div>
                 <div class="product-rating">
-                  {% with avg=product.average_rating %}
+                  {% with avg=product.avg_rating %}
                   {% for i in "12345" %}
                     {% if forloop.counter <= avg %}
                       <i class="bi bi-star-fill star-filled"></i>
@@ -138,7 +138,7 @@
                     {% endif %}
                   {% endfor %}
                   {% endwith %}
-                  <span class="rating-count">({{ product.review_count }})</span>
+                  <span class="rating-count">({{ product.review_total }})</span>
                 </div>
                 <div class="product-card-footer">
                   <div class="product-price">${{ product.price }}</div>
@@ -157,6 +157,32 @@
           </div>
           {% endfor %}
         </div>
+
+        {% if products.paginator.num_pages > 1 %}
+        <nav aria-label="Product pages" class="mt-4">
+          <ul class="pagination justify-content-center">
+            <li class="page-item {% if not products.has_previous %}disabled{% endif %}">
+              {% if products.has_previous %}
+              <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}page={{ products.previous_page_number }}">Previous</a>
+              {% else %}
+              <span class="page-link">Previous</span>
+              {% endif %}
+            </li>
+            {% for page_num in products.paginator.page_range %}
+            <li class="page-item {% if page_num == products.number %}active{% endif %}">
+              <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}page={{ page_num }}">{{ page_num }}</a>
+            </li>
+            {% endfor %}
+            <li class="page-item {% if not products.has_next %}disabled{% endif %}">
+              {% if products.has_next %}
+              <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}page={{ products.next_page_number }}">Next</a>
+              {% else %}
+              <span class="page-link">Next</span>
+              {% endif %}
+            </li>
+          </ul>
+        </nav>
+        {% endif %}
 
         {% else %}
           <div class="empty-state">
