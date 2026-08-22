@@ -110,4 +110,4 @@ The `seed_data` command registers two default credentials for quick testing:
 ### Administrator Account (Django Admin Panel)
 - **Username**: `admin`
 - **Password**: `password123`
-- *Access the dashboard at [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/) to manage orders, products, and users.*
+- *Access the dashboard at [(https://waqar0076.pythonanywhere.com/)] to manage orders, products, and users.*
